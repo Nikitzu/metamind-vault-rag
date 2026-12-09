@@ -58,13 +58,13 @@ jobs:
           echo "::notice::${VERSION} is unpublished (HTTP ${CODE})"
 
       - name: Run the suite
-        run: uv run --extra dev pytest -q
+        run: uv run --python 3.13 --extra dev pytest -q
 
       - name: Build
         run: uv build
 
       - name: Check distribution metadata
-        run: uv run --with twine twine check dist/*
+        run: uv run --no-project --with twine twine check dist/*
 
       - name: Keep the artifacts for the publish job
         uses: actions/upload-artifact@v4
