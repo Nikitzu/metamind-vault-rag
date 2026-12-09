@@ -81,7 +81,7 @@ class TestWiring:
         seen: list[str] = []
 
         class Backend:
-            def embed(self, texts):
+            def embed(self, texts, batch_size=None):
                 seen.extend(texts)
                 return [[0.0] for _ in texts]
 
