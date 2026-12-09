@@ -29,6 +29,8 @@ uv tool install metamind-vault-rag
 | `VAULT_HTTP_PORT` | Port for the loopback search API |
 | `VAULT_STATE_DIR` | Where indexes, caches and logs are written. Defaults to `~/.vault-rag` |
 
+Settings an older install wrote with a `METALMIND_` prefix, such as `METALMIND_RECALL_REQUIRE_TOKEN`, are read when the `VAULT_` name is unset. The `VAULT_` name always wins.
+
 Indexes are written to the state directory, named after the collection, and are never placed inside the corpus. Two clients pointed at different collections, or different state directories, coexist on one machine without either knowing about the other.
 
 ## Consumers
