@@ -2,8 +2,7 @@
 
 A retrieval engine for a directory of markdown. It watches files, indexes them incrementally, and answers hybrid search queries over them.
 
-Vectors live in sqlite-vec, keywords in SQLite FTS5, and the two are fused with reciprocal rank fusion. Embeddings run in-process through fastembed's ONNX models, so there is no server to stand up and no API key to hold. An optional cross-encoder rescore tier is available through the `rerank` extra.
-
+Vectors live in sqlite-vec, keywords in SQLite FTS5, and the two are fused with reciprocal rank fusion. Embeddings run in-process through fastembed's ONNX models, so there is no server to stand up and no API key to hold.
 ## Install
 
 ```bash

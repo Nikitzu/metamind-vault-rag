@@ -20,9 +20,9 @@ def test_a_legacy_name_fills_an_unset_vault_name():
 
 
 def test_the_vault_name_wins_when_both_are_set():
-    env = {"METALMIND_RERANK_ALPHA": "0.9", "VAULT_RERANK_ALPHA": "0.2"}
+    env = {"METALMIND_RRF_OVERFETCH": "90", "VAULT_RRF_OVERFETCH": "20"}
     adopt_legacy_settings(env)
-    assert env["VAULT_RERANK_ALPHA"] == "0.2"
+    assert env["VAULT_RRF_OVERFETCH"] == "20"
 
 
 def test_names_outside_the_list_are_left_alone():
@@ -32,7 +32,7 @@ def test_names_outside_the_list_are_left_alone():
 
 
 def test_every_setting_the_bundled_copy_read_is_covered():
-    assert len(LEGACY_NAMES) == 24
+    assert len(LEGACY_NAMES) == 17
     assert "RECALL_REQUIRE_TOKEN" in LEGACY_NAMES
 
 

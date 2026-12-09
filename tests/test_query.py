@@ -13,7 +13,6 @@ def test_parser_defaults_to_five_hybrid_hits() -> None:
     assert args.query == "how does auth work"
     assert args.limit == 5
     assert args.mode == "hybrid"
-    assert args.rerank is False
 
 
 def test_parser_accepts_a_limit_and_a_mode() -> None:

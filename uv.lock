@@ -607,25 +607,17 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
-rerank = [
-    { name = "huggingface-hub" },
-    { name = "onnxruntime" },
-    { name = "tokenizers" },
-]
 
 [package.metadata]
 requires-dist = [
     { name = "fastembed", specifier = ">=0.4" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "huggingface-hub", marker = "extra == 'rerank'", specifier = ">=0.20" },
     { name = "mcp", specifier = ">=1.0,<2" },
-    { name = "onnxruntime", marker = "extra == 'rerank'", specifier = ">=1.17" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "sqlite-vec", specifier = ">=0.1.6" },
-    { name = "tokenizers", marker = "extra == 'rerank'", specifier = ">=0.15" },
     { name = "watchfiles", specifier = ">=0.22" },
 ]
-provides-extras = ["dev", "rerank"]
+provides-extras = ["dev"]
 
 [[package]]
 name = "mmh3"

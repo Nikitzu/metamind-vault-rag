@@ -128,9 +128,8 @@ def test_trivial_inputs(size):
 
 
 class TestWiredIntoSearch:
-    """The constraint is worthless unless `search_vault` calls it, and the
-    rerank path is the one that motivated it. Both are asserted here because a
-    correct helper nobody invokes is the failure this arc already hit once."""
+    """The constraint is worthless unless `search_vault` calls it; a correct
+    helper nobody invokes is the failure this arc already hit once."""
 
     @pytest.fixture(autouse=True)
     def stub_legs(self, monkeypatch):
@@ -154,36 +153,3 @@ class TestWiredIntoSearch:
 
         assert files(hits)[0] == "Plans/new.md"
 
-    def test_rerank_path_applies_the_constraint(self, monkeypatch):
-        """The cross-encoder is stubbed to prefer the superseded note, which is
-        what it does in practice: that note is usually the longer and more
-        on-topic document."""
-        from metamind_vault_rag import search
-
-        def fake_rerank(query, hits, k, penalties=None):
-            ranked = sorted(hits, key=lambda h: 0 if h["file"] == "Plans/old.md" else 1)
-            return ranked[:k]
-
-        monkeypatch.setattr(search, "rerank_hits", fake_rerank)
-
-        hits = search.search_vault("q", k=5, rerank=True)
-
-        assert files(hits)[0] == "Plans/new.md"
-
-    def test_rerank_sees_every_candidate_before_truncation(self, monkeypatch):
-        """Truncating to k before the constraint runs would hide a successor
-        sitting just outside the window, which is where it often sits."""
-        from metamind_vault_rag import search
-
-        seen = {}
-
-        def fake_rerank(query, hits, k, penalties=None):
-            seen["k"] = k
-            seen["n"] = len(hits)
-            return hits[:k]
-
-        monkeypatch.setattr(search, "rerank_hits", fake_rerank)
-
-        search.search_vault("q", k=1, rerank=True)
-
-        assert seen["k"] == seen["n"]

@@ -8,7 +8,6 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import recall_log
-from . import rerank as rerank_mod
 from .calibration import embedder_id
 from .core import COLLECTION, VAULT, embedding_backend, files_to_index, fts_row_count, vector_store
 from .index_format import FORMAT_VERSION, is_stale, read_stamp, stamp_path
@@ -128,40 +127,6 @@ def check_index_format() -> None:
         print("  OK")
 
 
-def check_rerank() -> None:
-    """Cross-encoder reranker healthcheck.
-
-    Silent-fallback bugs (model missing, transformers version drift, OOM) are
-    the worst kind because `rerank=true` returns the unreranked list without
-    error. Smoke-test by running a reranker against a known hit list: if it
-    actually ran, the top result's score changes from its embedder prior.
-    """
-    print("\n== Rerank healthcheck ==")
-    if not rerank_mod.is_dep_available():
-        print("  [rerank] extra not installed - hybrid+rerank mode is unavailable.")
-        print(f"  Fix: uv tool install --force --reinstall 'metamind-vault-rag[rerank]'")
-        return
-    hits = [
-        {"file": "test-a.md", "heading": "(root)", "score": 0.5, "text": "semantic search recall quality"},
-        {"file": "test-b.md", "heading": "(root)", "score": 0.4, "text": "something about gardening"},
-    ]
-    try:
-        out = rerank_mod.rerank_hits("how is recall quality measured", hits, k=2)
-    except Exception as e:
-        print(f"  ERROR: reranker.rerank_hits raised ({e})")
-        return
-    if not out:
-        print("  ERROR: reranker returned no hits")
-        return
-    top = out[0]
-    if top.get("prev_score") is None:
-        print("  WARN: reranker returned hits without prev_score - silent fallback.")
-        print("        This usually means transformers ≥ 5 is installed alongside FlagEmbedding 1.3.")
-        print("        Fix: uv tool install --force --reinstall 'metamind-vault-rag[rerank]'")
-        return
-    print(f"  OK - cross-encoder ran and was fused with the retrieval ranking (incoming score {top['prev_score']} → fused {top['score']})")
-
-
 def recalled_files_from_log() -> set[str] | None:
     """Files that appeared in any logged recall's top hits, or None when the
     recall log is disabled or absent - callers must distinguish "no data"
@@ -244,7 +209,6 @@ def main() -> None:
         help=f"whole-vault stale report (>{STALE_VAULT_DAYS}d, outside Archive/ and Daily/)",
     )
     ap.add_argument("--fts", action="store_true", help="FTS5 index health vs the vector store")
-    ap.add_argument("--rerank", action="store_true", help="cross-encoder reranker smoke-test")
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
 
@@ -254,11 +218,10 @@ def main() -> None:
         or args.stale_inbox
         or args.stale
         or args.fts
-        or args.rerank
     )
     if args.all or not run_any:
         args.orphans = args.dead_links = args.stale_inbox = args.stale = True
-        args.fts = args.rerank = True
+        args.fts = True
 
     if args.orphans:
         check_orphans()
@@ -270,8 +233,6 @@ def main() -> None:
         check_stale_vault()
     if args.fts:
         check_fts_index()
-    if args.rerank:
-        check_rerank()
     if args.fts:
         check_index_format()
 

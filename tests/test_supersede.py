@@ -220,7 +220,7 @@ class TestSupersedeIndex:
 
 
 class TestSearchVaultWiring:
-    """The map must actually reach fusion, annotation, and the rerank path -
+    """The map must actually reach fusion and annotation -
     unit tests on the private helpers alone leave the wiring deletable
     without a failure. Both MCP transports delegate to search_vault, so this
     also covers the both-paths payload requirement."""
@@ -245,18 +245,3 @@ class TestSearchVaultWiring:
         assert hits[1]["superseded_by"] == "new"
         assert "superseded_by" not in hits[0]
 
-    def test_rerank_path_reapplies_penalty(self, monkeypatch):
-        s = self._wire(monkeypatch, {"Plans/old.md": "new"})
-
-        captured = {}
-
-        def fake_rerank(query, hits, k, penalties=None):
-            captured["penalties"] = penalties
-            return list(hits)[:k]
-
-        monkeypatch.setattr(s, "rerank_hits", fake_rerank)
-
-        hits = s.search_vault("query", k=5, rerank=True)
-
-        assert captured["penalties"] == {"Plans/old.md": s.SUPERSEDE_PENALTY}
-        assert hits[1]["superseded_by"] == "new"
