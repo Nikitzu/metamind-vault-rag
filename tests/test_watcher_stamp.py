@@ -138,6 +138,7 @@ class TestWiring:
         order = []
         monkeypatch.setattr(watcher, "_install_log_rotation", lambda: None)
         monkeypatch.setattr(watcher, "_maybe_backfill", lambda: None)
+        monkeypatch.setattr(watcher, "_catch_up", lambda: None)
         monkeypatch.setattr(watcher.http_server, "serve_forever", lambda: None)
         monkeypatch.setattr(watcher, "_maybe_stamp_index", lambda: order.append("stamp"))
         monkeypatch.setattr(watcher, "_maybe_calibrate", lambda: order.append("calibrate"))
