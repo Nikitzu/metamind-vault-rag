@@ -1,13 +1,13 @@
 [project]
 name = "metamind-vault-rag"
-version = "0.10.1"
+version = "1.0.0"
 description = "Markdown corpus retrieval engine: watcher, indexer, hybrid search, MCP server."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nikitzu" }]
 keywords = ["rag", "retrieval", "embeddings", "sqlite-vec", "markdown", "mcp"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.11",
@@ -36,18 +36,6 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-]
-# `rerank` is the cross-encoder rescore tier. Opt-in - the default install
-# stays slim. Users enable via `uv tool install 'metamind-vault-rag[rerank]'`.
-#
-# As of v0.5.2 we run the reranker through onnxruntime + the Rust-backed
-# tokenizers crate, dropping the FlagEmbedding + transformers + torch stack
-# (~2 GB) for ~60 MB of native binaries. The model itself stays the same:
-# BAAI's bge-reranker-v2-m3, served via the Xenova ONNX export.
-rerank = [
-    "onnxruntime>=1.17",
-    "tokenizers>=0.15",
-    "huggingface_hub>=0.20",
 ]
 
 [project.scripts]

@@ -2,8 +2,7 @@
 
 A retrieval engine for a directory of markdown. It watches files, indexes them incrementally, and answers hybrid search queries over them.
 
-Vectors live in sqlite-vec, keywords in SQLite FTS5, and the two are fused with reciprocal rank fusion. Embeddings run in-process through fastembed's ONNX models, so there is no server to stand up and no API key to hold. An optional cross-encoder rescore tier is available through the `rerank` extra.
-
+Vectors live in sqlite-vec, keywords in SQLite FTS5, and the two are fused with reciprocal rank fusion. Embeddings run in-process through fastembed's ONNX models, so there is no server to stand up and no API key to hold.
 ## Install
 
 ```bash
@@ -28,6 +27,8 @@ uv tool install metamind-vault-rag
 | `VAULT_COLLECTION` | Collection name, which scopes the index files |
 | `VAULT_HTTP_PORT` | Port for the loopback search API |
 | `VAULT_STATE_DIR` | Where indexes, caches and logs are written. Defaults to `~/.vault-rag` |
+
+Settings an older install wrote with a `METALMIND_` prefix, such as `METALMIND_RECALL_REQUIRE_TOKEN`, are read when the `VAULT_` name is unset. The `VAULT_` name always wins.
 
 Indexes are written to the state directory, named after the collection, and are never placed inside the corpus. Two clients pointed at different collections, or different state directories, coexist on one machine without either knowing about the other.
 

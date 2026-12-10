@@ -81,7 +81,7 @@ def test_no_module_names_a_client_in_user_facing_text() -> None:
         for i, line in enumerate(py.read_text().splitlines(), 1):
             if "metalmind" not in line.lower():
                 continue
-            if any(token in line for token in allowed):
+            if any(token in line for token in (*allowed, "METALMIND_")):
                 continue
             offenders.append(f"{py.relative_to(root)}:{i}: {line.strip()}")
     assert offenders == [], "client name in engine text:\n" + "\n".join(offenders)

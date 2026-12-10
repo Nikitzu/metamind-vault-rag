@@ -43,14 +43,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="hybrid",
         help="retriever strategy",
     )
-    parser.add_argument("--rerank", action="store_true", help="apply the cross-encoder tier")
     parser.add_argument("--json", action="store_true", help="print JSON instead of text")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
-    hits = search.search_vault(args.query, args.limit, rerank=args.rerank, mode=args.mode)
+    hits = search.search_vault(args.query, args.limit, mode=args.mode)
     confidence = search.result_confidence(hits)
 
     if args.json:

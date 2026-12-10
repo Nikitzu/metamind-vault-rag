@@ -131,13 +131,6 @@ class _Handler(BaseHTTPRequestHandler):
                     "mode": "enforced" if auth.enforcement_enabled() else "optional",
                 },
             )
-        elif self.path == "/rerank/status":
-            # CLI probes this before issuing a `--rerank` call. If `available`
-            # is false, the CLI auto-installs the [rerank] extra and restarts
-            # the watcher so the user never sees a raw `uv tool install …`
-            # command in docs.
-            from . import rerank as rerank_mod
-            self._send_json(200, {"available": rerank_mod.is_dep_available()})
         elif self.path == "/index/status":
             self._send_json(200, _index_status())
         else:
@@ -151,16 +144,15 @@ class _Handler(BaseHTTPRequestHandler):
             if self.path == "/search":
                 query = str(body.get("query", ""))
                 k = int(body.get("k") or 5)
-                rerank = bool(body.get("rerank"))
                 mode = str(body.get("mode") or "hybrid")
                 neighbors = bool(body.get("neighbors"))
                 if not query.strip():
                     self._send_json(400, {"error": "query is required"})
                     return
-                hits = search.search_vault(query, k, rerank=rerank, mode=mode)
+                hits = search.search_vault(query, k, mode=mode)
                 if neighbors:
                     search.attach_neighbors(hits)
-                recall_log.record(query, mode=mode, rerank=rerank, k=k, hits=hits)
+                recall_log.record(query, mode=mode, rerank=False, k=k, hits=hits)
                 payload = {"hits": hits}
                 confidence = search.result_confidence(hits)
                 if confidence:
