@@ -152,6 +152,18 @@ class TestSearchPayload:
 
         assert post_search(server)["confidence"] == "high"
 
+    def test_logs_the_band_it_reports(self, server, calibrated, tmp_path, monkeypatch):
+        from metamind_vault_rag import recall_log
+
+        log_path = tmp_path / "recall-log.ndjson"
+        monkeypatch.setenv("VAULT_RECALL_LOG_PATH", str(log_path))
+        monkeypatch.setattr(recall_log, "_path_resolved", False)
+        write_sidecar(calibrated, Bands(0.70, 0.64), EMBEDDER, positives_n=150, probes_n=67)
+
+        payload = post_search(server)
+
+        assert json.loads(log_path.read_text().splitlines()[-1])["confidence"] == payload["confidence"]
+
     def test_omits_the_field_entirely_when_uncalibrated(self, server, calibrated):
         payload = post_search(server)
 

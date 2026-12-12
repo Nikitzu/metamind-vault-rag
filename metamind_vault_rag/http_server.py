@@ -152,9 +152,9 @@ class _Handler(BaseHTTPRequestHandler):
                 hits = search.search_vault(query, k, mode=mode)
                 if neighbors:
                     search.attach_neighbors(hits)
-                recall_log.record(query, mode=mode, rerank=False, k=k, hits=hits)
-                payload = {"hits": hits}
                 confidence = search.result_confidence(hits)
+                recall_log.record(query, mode=mode, rerank=False, k=k, hits=hits, confidence=confidence)
+                payload = {"hits": hits}
                 if confidence:
                     payload["confidence"] = confidence
                 self._send_json(200, payload)

@@ -7,7 +7,12 @@ without the user explicitly invoking the audit subcommand.
 
 Format (one JSON object per line):
     {"ts": "2026-05-01T08:30:00Z", "query": "...", "mode": "hybrid",
-     "rerank": false, "k": 5, "hit_count": 3, "top_files": [...], "top_score": 0.71}
+     "rerank": false, "k": 5, "hit_count": 3, "top_files": [...], "top_score": 0.71,
+     "confidence": "high"}
+
+`confidence` is the calibrated band (high, medium, low), or null on an
+uncalibrated vault. In hybrid mode `top_score` is an RRF rank score and says
+nothing about quality on its own.
 
 The `query` is captured verbatim - same caveat as shell history. If you don't
 want it, don't enable the log."""
@@ -46,6 +51,7 @@ def record(
     rerank: bool,
     k: int,
     hits: list[dict[str, Any]],
+    confidence: str | None = None,
 ) -> None:
     """Append one query record. Best-effort: any error is swallowed so a log
     failure cannot break the search response. Caller is on the request thread,
@@ -63,6 +69,7 @@ def record(
         "hit_count": len(top),
         "top_files": [str(h.get("file") or h.get("path") or "") for h in top],
         "top_score": top[0].get("score") if top else None,
+        "confidence": confidence,
     }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
