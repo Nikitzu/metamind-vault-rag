@@ -149,7 +149,17 @@ class _Handler(BaseHTTPRequestHandler):
                 if not query.strip():
                     self._send_json(400, {"error": "query is required"})
                     return
-                hits = search.search_vault(query, k, mode=mode)
+                if "as_of" in body:
+                    as_of = search.calendar_day(body.get("as_of"))
+                    if as_of is None:
+                        self._send_json(
+                            400,
+                            {"error": "as_of must be a calendar day in YYYY-MM-DD"},
+                        )
+                        return
+                    hits = search.search_vault(query, k, mode=mode, as_of=as_of)
+                else:
+                    hits = search.search_vault(query, k, mode=mode)
                 if neighbors:
                     search.attach_neighbors(hits)
                 confidence = search.result_confidence(hits)
