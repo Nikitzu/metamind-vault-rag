@@ -1,6 +1,7 @@
 """Pure search functions - shared by the MCP server, the HTTP server, and anything else that wants them. No MCP/HTTP coupling here."""
 import os
 import re
+from datetime import date
 from pathlib import Path
 
 from .calibration import (
@@ -152,6 +153,93 @@ def _supersede_index() -> dict[str, str]:
     _SUPERSEDE_CACHE = smap
     _SUPERSEDE_KEY = key
     return smap
+
+
+_CALENDAR_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def calendar_day(value: object) -> str | None:
+    if not isinstance(value, str) or not _CALENDAR_DAY.fullmatch(value):
+        return None
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return None
+    return value
+
+
+def _frontmatter_day(block: str, key: str) -> str | None:
+    match = re.search(rf"^{key}:[ \t]*(\d{{4}}-\d{{2}}-\d{{2}})", block, re.MULTILINE)
+    if not match:
+        return None
+    return calendar_day(match.group(1))
+
+
+def _read_frontmatter(path: Path) -> str | None:
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as fh:
+            text = fh.read(8192)
+            fm = _FRONTMATTER_RE.match(text)
+            if text.startswith("---\n") and not fm:
+                text += fh.read()
+                fm = _FRONTMATTER_RE.match(text)
+    except OSError:
+        return None
+    return fm.group(1) if fm else None
+
+
+def _existence_and_superseded_at() -> tuple[dict[str, str], dict[str, str]]:
+    existence: dict[str, str] = {}
+    superseded_at: dict[str, str] = {}
+    for path in files_to_index():
+        rel = vault_relative(path, VAULT)
+        block = _read_frontmatter(path)
+        created = _frontmatter_day(block, "created") if block else None
+        if created:
+            existence[rel] = created
+        else:
+            stem_date = _DATE_IN_STEM.search(path.stem)
+            if stem_date:
+                day = calendar_day(stem_date.group(1))
+                if day:
+                    existence[rel] = day
+        if block:
+            when = _frontmatter_day(block, "superseded_at")
+            if when:
+                superseded_at[rel] = when
+    return existence, superseded_at
+
+
+def _as_of_supersede_map(
+    smap: dict[str, str],
+    as_of: str,
+    existence: dict[str, str],
+    superseded_at: dict[str, str],
+) -> dict[str, str]:
+    index = file_index()
+    today = date.today().isoformat()
+    ranked: dict[str, str] = {}
+    for path, successor in smap.items():
+        when = superseded_at.get(path)
+        if when is None and successor:
+            successor_path = index.get(successor)
+            if successor_path is not None:
+                when = existence.get(vault_relative(successor_path, VAULT))
+        if when is None:
+            if as_of >= today:
+                ranked[path] = successor
+        elif when <= as_of:
+            ranked[path] = successor
+    return ranked
+
+
+def _keep_existing(hits: list[dict], as_of: str, existence: dict[str, str]) -> list[dict]:
+    kept: list[dict] = []
+    for hit in hits:
+        born = existence.get(hit["file"])
+        if born is None or born <= as_of:
+            kept.append(hit)
+    return kept
 
 
 def _annotate_superseded(hits: list[dict], smap: dict[str, str]) -> None:
@@ -593,6 +681,7 @@ def search_vault(
     k: int = 5,
     rerank: bool = False,
     mode: str = "hybrid",
+    as_of: str | None = None,
 ) -> list[dict]:
     """Search the vault. Returns list of {file, heading, score, text}.
 
@@ -602,17 +691,25 @@ def search_vault(
       - `keyword-only`: FTS5 BM25 only.
 
     `rerank` is accepted and ignored: the cross-encoder tier was removed in 1.0.
+
+    `as_of` ranks as of that calendar day. Omitted means today.
     """
     k = max(1, min(k, 20))
     polarity = _temporal_signal(query)
     fetch = k
     if polarity:
         fetch = max(fetch, TEMPORAL_OVERFETCH)
+    if as_of:
+        fetch = max(fetch, RRF_OVERFETCH)
 
     if mode not in SEARCH_MODES:
         mode = "hybrid"
 
     smap = _supersede_index()
+    existence: dict[str, str] = {}
+    if as_of:
+        existence, superseded_at = _existence_and_superseded_at()
+        smap = _as_of_supersede_map(smap, as_of, existence, superseded_at)
     if mode == "semantic-only":
         hits = _cap_per_file(_semantic_search(query, max(fetch, RRF_OVERFETCH)))[:fetch]
     elif mode == "keyword-only":
@@ -632,6 +729,9 @@ def search_vault(
             supersede_map=smap,
             labels=["sem", "kw"],
         )
+
+    if as_of:
+        hits = _keep_existing(hits, as_of, existence)
 
     _annotate_superseded(hits, smap)
 
